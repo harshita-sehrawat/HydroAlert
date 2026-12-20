@@ -1,0 +1,1605 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HydroAlert — Hardware Assembly &amp; Flowing Tank Simulator</title>
+  <style>
+    :root {
+      --bg: #040710;
+      --surface: #0a101f;
+      --surface-dark: #060a14;
+      --border: rgba(148, 163, 184, 0.14);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --blue: #3b82f6;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #0d1930 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(4, 7, 16, 0.88);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .container { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 64px;
+      padding: 8px 0;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, #06b6d4, #2563eb);
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 16px;
+      box-shadow: 0 0 18px rgba(6, 182, 212, 0.35);
+    }
+    .brand-title { font-size: 15px; font-weight: 700; color: #fff; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 12px; color: var(--muted); border-left: 1px solid rgba(148,163,184,0.2); padding-left: 12px; }
+    .tabs {
+      display: flex; gap: 4px; background: rgba(6, 10, 20, 0.9);
+      border: 1px solid var(--border); padding: 4px; border-radius: 10px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: transparent; border: none; color: var(--muted);
+      padding: 6px 12px; border-radius: 7px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: 0.2s ease;
+    }
+    .tab-btn.active { background: rgba(34, 211, 238, 0.14); color: #22d3ee; box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.25); }
+    .tab-btn:hover:not(.active) { color: #e2e8f0; }
+    .actions { display: flex; align-items: center; gap: 8px; }
+    .btn {
+      border: 1px solid rgba(148,163,184,0.2); background: rgba(15, 23, 42, 0.85); color: #e2e8f0;
+      padding: 7px 13px; border-radius: 9px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: 0.2s ease; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { background: rgba(30, 41, 59, 0.95); border-color: rgba(148,163,184,0.35); }
+    .btn-primary {
+      background: linear-gradient(135deg, #0891b2, #0284c7);
+      border-color: rgba(34, 211, 238, 0.5); color: #fff;
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+    .btn-prism {
+      position: relative;
+      background: #060a14;
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 999px;
+      padding: 8px 16px;
+      overflow: hidden;
+      z-index: 1;
+    }
+    .btn-prism::before {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: inherit;
+      padding: 1.5px;
+      background: conic-gradient(from var(--prism-angle, 0deg), transparent 0deg, transparent 220deg, #22d3ee 260deg, #10b981 290deg, #f59e0b 320deg, #f43f5e 345deg, transparent 360deg);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      animation: prismSweep 3.2s linear infinite;
+      pointer-events: none;
+    }
+    @property --prism-angle {
+      syntax: "<angle>";
+      initial-value: 0deg;
+      inherits: false;
+    }
+    @keyframes prismSweep {
+      to { --prism-angle: 360deg; }
+    }
+    .btn-danger { background: rgba(244, 63, 94, 0.18); border-color: rgba(244, 63, 94, 0.5); color: #fda4af; }
+    .btn-safe { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.45); color: #6ee7b7; }
+    .btn-amber { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.45); color: #fde68a; }
+
+    main { padding: 24px 0 48px; }
+
+    /* STUDIO SHOWCASE (Inspired by sleek hardware product reveals) */
+    .studio-panel {
+      position: relative;
+      overflow: hidden;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: radial-gradient(circle at 50% 48%, rgba(14, 116, 144, 0.16) 0%, rgba(10, 16, 31, 0.96) 55%, #040710 100%);
+      padding: 22px 24px 24px;
+      margin-bottom: 22px;
+      box-shadow: 0 25px 60px -20px rgba(0, 0, 0, 0.75);
+    }
+    .studio-watermark {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(64px, 12vw, 155px);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      color: rgba(148, 163, 184, 0.045);
+      pointer-events: none;
+      user-select: none;
+      text-transform: lowercase;
+      z-index: 0;
+      transition: opacity 0.4s ease;
+    }
+    .studio-topbar {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      margin-bottom: 18px;
+    }
+    .stage-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(4, 7, 16, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      padding: 4px;
+      border-radius: 10px;
+      flex-wrap: wrap;
+    }
+    .stage-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 13px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .stage-btn.active {
+      background: linear-gradient(135deg, rgba(6,182,212,0.22), rgba(59,130,246,0.22));
+      color: #67e8f9;
+      box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.35);
+    }
+    .stage-btn:hover:not(.active) { color: #f8fafc; }
+
+    .studio-grid {
+      position: relative;
+      z-index: 5;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+    @media (min-width: 1024px) {
+      .studio-grid {
+        grid-template-columns: 3.3fr 5.4fr 3.3fr;
+        gap: 24px;
+      }
+    }
+
+    .studio-copy h1 {
+      font-size: clamp(22px, 2.5vw, 30px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #fff;
+      line-height: 1.2;
+      margin-bottom: 10px;
+    }
+    .studio-copy p {
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.6;
+      margin-bottom: 16px;
+    }
+    .studio-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .stage-canvas-wrap {
+      position: relative;
+      background: radial-gradient(circle at 50% 50%, rgba(14, 165, 233, 0.1), rgba(4, 7, 16, 0.55) 70%);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 14px;
+      padding: 10px;
+      min-height: 360px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .callout-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .callout-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(6, 10, 20, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      transition: border-color 0.25s ease, transform 0.25s ease;
+    }
+    .callout-item:hover {
+      border-color: rgba(34, 211, 238, 0.35);
+      transform: translateX(-2px);
+    }
+    .callout-ring {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(34, 211, 238, 0.45);
+      background: radial-gradient(circle, rgba(34,211,238,0.16), rgba(4,7,16,0.8));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #67e8f9;
+      flex-shrink: 0;
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.14);
+      transition: box-shadow 0.25s ease, transform 0.25s ease;
+    }
+    .callout-item:hover .callout-ring {
+      box-shadow: 0 0 0 5px rgba(34, 211, 238, 0.10), 0 0 22px rgba(34, 211, 238, 0.35);
+      transform: scale(1.04);
+    }
+    .hud-crosshair {
+      position: absolute;
+      font-family: ui-monospace, monospace;
+      font-size: 13px;
+      line-height: 1;
+      color: rgba(148, 163, 184, 0.42);
+      pointer-events: none;
+      user-select: none;
+      z-index: 4;
+    }
+    .hud-tl { top: 10px; left: 12px; }
+    .hud-tr { top: 10px; right: 12px; }
+    .hud-bl { bottom: 10px; left: 12px; }
+    .hud-br { bottom: 10px; right: 12px; }
+    .callout-title { font-size: 12px; font-weight: 700; color: #f8fafc; }
+    .callout-desc { font-size: 11px; color: var(--muted); }
+
+    /* Smooth SVG assembly transforms */
+    .asm-part {
+      transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .asm-wire {
+      transition: opacity 0.7s ease 0.35s, stroke-dashoffset 1s ease 0.25s;
+    }
+
+    /* Realistic flowing water & acoustic animations */
+    @keyframes waveFlowA {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-180px); }
+    }
+    @keyframes waveFlowB {
+      0% { transform: translateX(-180px); }
+      100% { transform: translateX(0); }
+    }
+    @keyframes streamPour {
+      0% { stroke-dashoffset: 36; }
+      100% { stroke-dashoffset: 0; }
+    }
+    @keyframes sonarDown {
+      0% { transform: translateY(0) scaleX(0.75); opacity: 0.9; }
+      100% { transform: translateY(88px) scaleX(1.35); opacity: 0; }
+    }
+    @keyframes sonarUp {
+      0% { transform: translateY(88px) scaleX(1.25); opacity: 0.8; }
+      100% { transform: translateY(0) scaleX(0.75); opacity: 0; }
+    }
+    @keyframes bubbleRise {
+      0% { transform: translateY(0); opacity: 0.7; }
+      100% { transform: translateY(-75px); opacity: 0; }
+    }
+    @keyframes ping {
+      0% { transform: scale(1); opacity: 0.75; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+    .wave-a { animation: waveFlowA 2.8s linear infinite; }
+    .wave-b { animation: waveFlowB 3.6s linear infinite; }
+    .stream-flow { stroke-dasharray: 10 8; animation: streamPour 0.45s linear infinite; }
+    .sonar-down-1 { animation: sonarDown 1.3s ease-out infinite; }
+    .sonar-down-2 { animation: sonarDown 1.3s ease-out 0.65s infinite; }
+    .sonar-up-1 { animation: sonarUp 1.3s ease-out 0.3s infinite; }
+    .bubble-1 { animation: bubbleRise 1.6s ease-in infinite; }
+    .bubble-2 { animation: bubbleRise 2.0s ease-in 0.5s infinite; }
+    .bubble-3 { animation: bubbleRise 1.4s ease-in 0.9s infinite; }
+    .buzzer-ping { animation: ping 0.9s infinite; transform-origin: 510px 242px; }
+
+    /* Existing Workbench Layout */
+    .grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+    @media (min-width: 1024px) {
+      .grid-main { grid-template-columns: 2fr 1fr; }
+      .grid-two { grid-template-columns: 5fr 7fr; }
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px;
+    }
+    .card-dark {
+      background: var(--surface-dark); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px;
+    }
+    .toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap; padding-bottom: 12px; margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .seg { display: inline-flex; background: #040710; border: 1px solid var(--border); border-radius: 8px; padding: 3px; }
+    .seg button {
+      border: none; background: transparent; color: var(--muted);
+      padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .seg button.active { background: #0891b2; color: #fff; }
+    .slider-box {
+      margin-top: 14px; background: #040710; border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .slider-wrap { flex: 1; min-width: 240px; }
+    .slider-labels { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; }
+    input[type="range"] { width: 100%; accent-color: #22d3ee; cursor: pointer; }
+    .status-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 12px 16px; border-radius: 12px; margin-bottom: 18px;
+      border: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .status-SAFE { background: rgba(6, 78, 59, 0.35); border-color: rgba(16, 185, 129, 0.4); color: #a7f3d0; }
+    .status-CAUTION { background: rgba(120, 53, 15, 0.35); border-color: rgba(245, 158, 11, 0.4); color: #fde68a; }
+    .status-HAZARD { background: rgba(136, 19, 55, 0.42); border-color: rgba(244, 63, 94, 0.45); color: #fecdd3; }
+    .serial {
+      background: #040710; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; font-size: 12px; min-height: 155px; max-height: 210px; overflow-y: auto;
+    }
+    .serial-line { margin-bottom: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { background: #040710; color: #cbd5e1; font-weight: 600; }
+    pre {
+      background: #040710; border: 1px solid var(--border); border-radius: 8px;
+      padding: 14px; font-size: 12px; overflow-x: auto; max-height: 390px; color: #cbd5e1;
+    }
+    .hidden { display: none !important; }
+    .part-hover { cursor: pointer; transition: opacity 0.15s; }
+    .part-hover:hover { opacity: 0.9; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container topbar">
+      <div class="brand">
+        <div class="brand-icon">H</div>
+        <div>
+          <div class="brand-title">HydroAlert Hardware Lab</div>
+        </div>
+        <span class="brand-sub">ESP8266 Assembly &amp; Flowing Tank Simulator</span>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="circuit">Hardware &amp; Flow Lab</button>
+        <button class="tab-btn" data-tab="tinkercad">Tinkercad Uno Guide</button>
+        <button class="tab-btn" data-tab="wokwi">Wokwi Wi-Fi Model</button>
+      </div>
+
+      <div class="actions">
+        <button id="muteBtn" class="btn">Buzzer: Muted</button>
+        <button id="downloadBtn" class="btn btn-primary">Download Standalone HTML</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- INTERACTIVE 3-STAGE HARDWARE SHOWCASE (Exploded Components -> Assembled ESP8266 -> Realistic Flowing Tank/Drain) -->
+    <section class="studio-panel" aria-label="Hardware Assembly and Live Sensor Flow">
+      <div id="studioWatermark" class="studio-watermark">components</div>
+
+      <div class="studio-topbar">
+        <div class="stage-pills" role="tablist">
+          <button class="stage-btn active" data-stage="components">1. Exploded Components</button>
+          <button class="stage-btn" data-stage="assembled">2. Assembled ESP8266</button>
+          <button class="stage-btn" data-stage="tank">3. Flowing Tank / Drain Sensor</button>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button id="playSequenceBtn" class="btn btn-prism">Play Full Assembly Sequence</button>
+        </div>
+      </div>
+
+      <div class="studio-grid">
+        <!-- Left Copy Column -->
+        <div class="studio-copy">
+          <div id="stageEyebrow" style="font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#22d3ee; margin-bottom:8px;">
+            STAGE 01 &middot; HARDWARE INVENTORY
+          </div>
+          <h1 id="stageTitle">Precision IoT components before assembly</h1>
+          <p id="stageDesc">
+            Start with the core HydroAlert parts: an ESP8266 NodeMCU Wi-Fi board, HC-SR04 40kHz ultrasonic module, 3 status LEDs with 220&Omega; resistors, and a 5V active warning buzzer.
+          </p>
+
+          <div id="stageControls" class="studio-controls">
+            <button id="nextStageBtn" class="btn btn-primary">Assemble onto ESP8266 &rarr;</button>
+          </div>
+
+          <!-- Tank / Drain Flow Controls (Shown cleanly in Stage 3) -->
+          <div id="flowControls" class="studio-controls hidden">
+            <button id="pourBtn" class="btn btn-primary">Pour Water In (+)</button>
+            <button id="drainBtn" class="btn btn-safe">Open Drain (-)</button>
+            <button id="modeVesselBtn" class="btn">View: Acrylic Tank</button>
+          </div>
+        </div>
+
+        <!-- Center Studio Canvas -->
+        <div class="stage-canvas-wrap">
+          <span class="hud-crosshair hud-tl" aria-hidden="true">+</span>
+          <span class="hud-crosshair hud-tr" aria-hidden="true">+</span>
+          <span class="hud-crosshair hud-bl" aria-hidden="true">+</span>
+          <span class="hud-crosshair hud-br" aria-hidden="true">+</span>
+          <!-- STAGE 1 & 2 SVG: EXPLODED -> ASSEMBLED ESP8266 -->
+          <svg id="assemblySvg" viewBox="0 0 640 360" style="width:100%; height:auto; display:block;">
+            <defs>
+              <radialGradient id="studioSpot" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="rgba(34,211,238,0.18)" />
+                <stop offset="100%" stop-color="rgba(4,7,16,0)" />
+              </radialGradient>
+              <linearGradient id="pcbDark" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#1e293b" />
+                <stop offset="100%" stop-color="#0f172a" />
+              </linearGradient>
+              <linearGradient id="metalCap" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#e2e8f0" />
+                <stop offset="100%" stop-color="#64748b" />
+              </linearGradient>
+              <filter id="studioGlow" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="5" result="blur" />
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+
+            <ellipse cx="320" cy="185" rx="260" ry="130" fill="url(#studioSpot)" />
+
+            <!-- Breadboard Base (Glides in during assembly) -->
+            <g id="asmBreadboard" class="asm-part" style="transform: translate(0px, 34px); opacity: 0.92;">
+              <rect x="95" y="135" width="450" height="175" rx="12" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2" />
+              <line x1="115" y1="151" x2="525" y2="151" stroke="#ef4444" stroke-width="2" />
+              <line x1="115" y1="162" x2="525" y2="162" stroke="#2563eb" stroke-width="2" />
+              <line x1="115" y1="286" x2="525" y2="286" stroke="#ef4444" stroke-width="2" />
+              <line x1="115" y1="297" x2="525" y2="297" stroke="#2563eb" stroke-width="2" />
+              <rect x="110" y="216" width="420" height="12" rx="2" fill="#cbd5e1" />
+              <text id="lblBreadboard" x="320" y="328" fill="#94a3b8" font-size="11" font-weight="600" text-anchor="middle">400-Pin Solderless Breadboard</text>
+            </g>
+
+            <!-- Connection Wires (Fade in once assembled) -->
+            <g id="asmWires" class="asm-wire" style="opacity: 0;">
+              <path d="M 218,176 C 218,154 155,151 140,151" fill="none" stroke="#ef4444" stroke-width="2.5" />
+              <path d="M 234,176 C 234,162 175,162 162,162" fill="none" stroke="#1e293b" stroke-width="2.5" />
+              <path d="M 250,176 C 250,122 395,122 410,96" fill="none" stroke="#22d3ee" stroke-width="2.5" />
+              <path d="M 265,176 C 275,130 420,130 432,96" fill="none" stroke="#a855f7" stroke-width="2.5" />
+              <path d="M 388,96 C 388,136 140,136 140,151" fill="none" stroke="#ef4444" stroke-width="2.2" />
+              <path d="M 454,96 C 460,145 500,145 500,162" fill="none" stroke="#1e293b" stroke-width="2.2" />
+              <!-- D5/D6/D7/D8 bus wires -->
+              <path d="M 215,270 L 215,280 L 325,280 L 325,244" fill="none" stroke="#10b981" stroke-width="2.3" />
+              <path d="M 232,270 L 232,283 L 378,283 L 378,244" fill="none" stroke="#f59e0b" stroke-width="2.3" />
+              <path d="M 248,270 L 248,286 L 431,286 L 431,244" fill="none" stroke="#f43f5e" stroke-width="2.3" />
+              <path d="M 264,270 L 264,290 L 492,290 L 492,244" fill="none" stroke="#fb923c" stroke-width="2.3" />
+            </g>
+
+            <!-- Part 1: ESP8266 NodeMCU v3 -->
+            <g id="asmEsp" class="asm-part" style="transform: translate(-115px, -85px);">
+              <rect x="122" y="176" width="152" height="94" rx="7" fill="url(#pcbDark)" stroke="#475569" stroke-width="2" />
+              <rect x="134" y="194" width="54" height="58" rx="3" fill="url(#metalCap)" stroke="#64748b" />
+              <text x="161" y="220" fill="#0f172a" font-size="9" font-weight="800" text-anchor="middle">ESP-12E</text>
+              <text x="161" y="232" fill="#0f172a" font-size="8" font-family="monospace" text-anchor="middle">802.11n</text>
+              <rect x="112" y="212" width="12" height="22" rx="2" fill="#cbd5e1" stroke="#64748b" />
+              <!-- Glowing vertical telemetry indicator on board (SONO-style accent) -->
+              <rect id="boardGlowBar" x="256" y="196" width="4" height="54" rx="2" fill="#22d3ee" filter="url(#studioGlow)" />
+              <text x="225" y="191" fill="#38bdf8" font-size="7.5" font-family="monospace" text-anchor="middle">VIN GND D1 D2</text>
+              <text x="225" y="261" fill="#38bdf8" font-size="7.5" font-family="monospace" text-anchor="middle">D5  D6  D7 D8</text>
+              <text x="220" y="227" fill="#f8fafc" font-size="9" font-weight="700" text-anchor="middle">NodeMCU</text>
+              <text id="lblEsp" x="198" y="164" fill="#67e8f9" font-size="11" font-weight="700" text-anchor="middle">ESP8266 NodeMCU v3</text>
+            </g>
+
+            <!-- Part 2: HC-SR04 Ultrasonic Sensor -->
+            <g id="asmSensor" class="asm-part" style="transform: translate(85px, -12px);">
+              <rect x="358" y="34" width="124" height="54" rx="6" fill="#1d4ed8" stroke="#38bdf8" stroke-width="2" />
+              <circle cx="388" cy="61" r="18" fill="url(#metalCap)" stroke="#475569" stroke-width="2" />
+              <circle cx="388" cy="61" r="10" fill="#1e293b" />
+              <circle cx="452" cy="61" r="18" fill="url(#metalCap)" stroke="#475569" stroke-width="2" />
+              <circle cx="452" cy="61" r="10" fill="#1e293b" />
+              <rect x="380" y="88" width="80" height="10" rx="2" fill="#0f172a" />
+              <text x="420" y="96" fill="#94a3b8" font-size="6.5" font-family="monospace" text-anchor="middle">VCC TRIG ECHO GND</text>
+              <text x="420" y="45" fill="#fff" font-size="8" font-weight="700" text-anchor="middle">HC-SR04</text>
+              <text id="lblSensor" x="420" y="22" fill="#67e8f9" font-size="11" font-weight="700" text-anchor="middle">HC-SR04 Ultrasonic</text>
+            </g>
+
+            <!-- Part 3: 3x LEDs + 220 Ohm Resistors -->
+            <g id="asmLeds" class="asm-part" style="transform: translate(115px, -110px);">
+              <!-- Resistors -->
+              <rect x="320" y="226" width="10" height="20" rx="2" fill="#fde68a" stroke="#b45309" stroke-width="1.2" />
+              <rect x="373" y="226" width="10" height="20" rx="2" fill="#fde68a" stroke="#b45309" stroke-width="1.2" />
+              <rect x="426" y="226" width="10" height="20" rx="2" fill="#fde68a" stroke="#b45309" stroke-width="1.2" />
+              <!-- LEDs -->
+              <circle id="stageLedG" cx="325" cy="196" r="11" fill="#22c55e" stroke="#166534" stroke-width="1.8" />
+              <circle id="stageLedY" cx="378" cy="196" r="11" fill="#facc15" stroke="#854d0e" stroke-width="1.8" />
+              <circle id="stageLedR" cx="431" cy="196" r="11" fill="#ef4444" stroke="#991b1b" stroke-width="1.8" filter="url(#studioGlow)" />
+              <text x="325" y="179" fill="#94a3b8" font-size="8" font-weight="700" text-anchor="middle">SAFE</text>
+              <text x="378" y="179" fill="#94a3b8" font-size="8" font-weight="700" text-anchor="middle">WARN</text>
+              <text x="431" y="179" fill="#94a3b8" font-size="8" font-weight="700" text-anchor="middle">RISK</text>
+              <text id="lblLeds" x="378" y="264" fill="#67e8f9" font-size="10.5" font-weight="700" text-anchor="middle">3&times; LEDs + 220&Omega;</text>
+            </g>
+
+            <!-- Part 4: 5V Active Buzzer -->
+            <g id="asmBuzzer" class="asm-part" style="transform: translate(118px, 60px);">
+              <circle cx="492" cy="202" r="19" fill="#1e293b" stroke="#f43f5e" stroke-width="2.2" />
+              <circle cx="492" cy="202" r="5" fill="#cbd5e1" />
+              <text x="492" y="232" fill="#94a3b8" font-size="8" font-weight="700" text-anchor="middle">5V BUZZER</text>
+              <text id="lblBuzzer" x="492" y="246" fill="#fda4af" font-size="10.5" font-weight="700" text-anchor="middle">Active Siren</text>
+            </g>
+          </svg>
+
+          <!-- STAGE 3 SVG: REALISTIC ACRYLIC TANK / SECTOR 14 DRAIN WITH FLOWING WATER & FITTED SENSOR -->
+          <svg id="flowTankSvg" viewBox="0 0 640 360" class="hidden" style="width:100%; height:auto; display:block;">
+            <defs>
+              <linearGradient id="acrylicGlass" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="rgba(186,230,253,0.2)" />
+                <stop offset="12%" stop-color="rgba(186,230,253,0.04)" />
+                <stop offset="88%" stop-color="rgba(186,230,253,0.03)" />
+                <stop offset="100%" stop-color="rgba(186,230,253,0.22)" />
+              </linearGradient>
+              <linearGradient id="waterBodyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop id="waterStopTop" offset="0%" stop-color="rgba(244,63,94,0.68)" />
+                <stop id="waterStopBot" offset="100%" stop-color="rgba(136,19,55,0.9)" />
+              </linearGradient>
+              <clipPath id="tankInnerClip">
+                <rect x="202" y="108" width="236" height="214" rx="8" />
+              </clipPath>
+              <filter id="flowGlow" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="4" result="blur" />
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+
+            <!-- Mounted ESP8266 Pole / Bracket beside Tank or Drain -->
+            <rect x="95" y="42" width="12" height="292" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.5" />
+            <rect x="107" y="46" width="224" height="10" rx="3" fill="#334155" />
+            <!-- Compact ESP8266 Telemetry Box on Pole -->
+            <rect x="64" y="90" width="76" height="58" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8" />
+            <text x="102" y="112" fill="#e2e8f0" font-size="8.5" font-weight="700" text-anchor="middle">ESP8266</text>
+            <circle id="flowPoleLed" cx="102" cy="130" r="6" fill="#ef4444" filter="url(#flowGlow)" />
+            <!-- Sensor Cable from ESP8266 along bracket to HC-SR04 -->
+            <path d="M 102,90 L 102,51 L 285,51 L 285,68" fill="none" stroke="#22d3ee" stroke-width="2" />
+
+            <!-- Water Inlet Pipe (Top Right) pouring flowing water into Acrylic Tank / Drain -->
+            <path d="M 560,64 L 418,64 C 402,64 396,72 396,88 L 396,102" fill="none" stroke="#475569" stroke-width="16" stroke-linecap="round" />
+            <path d="M 560,64 L 418,64 C 402,64 396,72 396,88 L 396,102" fill="none" stroke="#64748b" stroke-width="10" stroke-linecap="round" />
+            <text x="498" y="48" fill="#94a3b8" font-size="10" font-weight="600" text-anchor="middle">Rainwater Inflow</text>
+
+            <!-- Flowing Water Stream into Tank -->
+            <g id="inflowStreamGroup">
+              <line id="streamCore" x1="396" y1="102" x2="396" y2="230" stroke="rgba(56,189,248,0.65)" stroke-width="6" stroke-linecap="round" />
+              <line id="streamAnim" x1="396" y1="102" x2="396" y2="230" stroke="#e0f2fe" stroke-width="3" stroke-linecap="round" class="stream-flow" />
+            </g>
+
+            <!-- Fitted HC-SR04 Ultrasonic Sensor mounted inside acrylic top bracket -->
+            <g id="fittedSensorGroup">
+              <rect x="268" y="64" width="104" height="36" rx="5" fill="#1d4ed8" stroke="#38bdf8" stroke-width="2" />
+              <circle cx="294" cy="88" r="10" fill="#cbd5e1" stroke="#334155" stroke-width="1.5" />
+              <circle cx="294" cy="88" r="5" fill="#0f172a" />
+              <circle cx="346" cy="88" r="10" fill="#cbd5e1" stroke="#334155" stroke-width="1.5" />
+              <circle cx="346" cy="88" r="5" fill="#0f172a" />
+              <text x="320" y="75" fill="#fff" font-size="7.5" font-weight="700" text-anchor="middle">HC-SR04 SENSOR</text>
+            </g>
+
+            <!-- Acrylic Tank / Drain Vessel Interior (Clipped Water Physics) -->
+            <g clip-path="url(#tankInnerClip)">
+              <!-- Subtle back grid -->
+              <rect x="202" y="108" width="236" height="214" fill="rgba(6, 10, 20, 0.72)" />
+
+              <!-- Expanding Ultrasonic Echo Pulses in Air Gap -->
+              <g id="sonarPulsesGroup">
+                <path d="M 278,108 Q 294,118 310,108" fill="none" stroke="#22d3ee" stroke-width="2" class="sonar-down-1" />
+                <path d="M 278,108 Q 294,118 310,108" fill="none" stroke="#22d3ee" stroke-width="1.6" class="sonar-down-2" />
+                <path d="M 330,108 Q 346,100 362,108" fill="none" stroke="#c084fc" stroke-width="1.8" class="sonar-up-1" />
+              </g>
+
+              <!-- Threshold Reference Lines inside Vessel -->
+              <line x1="202" y1="248" x2="438" y2="248" stroke="#f43f5e" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.7" />
+              <text x="210" y="243" fill="#fda4af" font-size="9" font-family="monospace">7.0 cm Hazard</text>
+              <line x1="202" y1="290" x2="438" y2="290" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.65" />
+              <text x="210" y="285" fill="#fde68a" font-size="9" font-family="monospace">3.0 cm Caution</text>
+
+              <!-- Rising Water Body + Realistic Dual-Wave Surface -->
+              <g id="flowWaterGroup" transform="translate(0, 0)">
+                <rect id="flowWaterRect" x="200" y="232" width="242" height="110" fill="url(#waterBodyGrad)" />
+                <!-- Flowing surface waves -->
+                <path id="flowWaveA" class="wave-a" d="M 190,232 Q 235,224 280,232 T 370,232 T 460,232 T 550,232 T 640,232 L 640,248 L 190,248 Z" fill="rgba(255,255,255,0.22)" />
+                <path id="flowWaveB" class="wave-b" d="M 190,232 Q 235,239 280,232 T 370,232 T 460,232 T 550,232 T 640,232 L 640,248 L 190,248 Z" fill="rgba(255,255,255,0.14)" />
+                <!-- Bubbles when water is actively flowing -->
+                <g id="flowBubbles">
+                  <circle cx="386" cy="306" r="2.5" fill="rgba(255,255,255,0.55)" class="bubble-1" />
+                  <circle cx="398" cy="312" r="3" fill="rgba(255,255,255,0.45)" class="bubble-2" />
+                  <circle cx="406" cy="304" r="2" fill="rgba(255,255,255,0.5)" class="bubble-3" />
+                </g>
+              </g>
+            </g>
+
+            <!-- Beveled Transparent Acrylic Wall Frame / Concrete Drain Surround -->
+            <rect id="vesselOuter" x="200" y="106" width="240" height="218" rx="9" fill="url(#acrylicGlass)" stroke="#38bdf8" stroke-width="2.5" />
+            <!-- Specular Glass Highlights -->
+            <line x1="210" y1="116" x2="210" y2="314" stroke="rgba(255,255,255,0.22)" stroke-width="3" stroke-linecap="round" />
+            <line x1="430" y1="116" x2="430" y2="314" stroke="rgba(255,255,255,0.12)" stroke-width="2" stroke-linecap="round" />
+
+            <!-- Bottom Drain Outlet Valve (Left side of tank base) -->
+            <path d="M 200,302 L 146,302 L 146,328" fill="none" stroke="#475569" stroke-width="12" stroke-linecap="round" />
+            <line id="drainStreamAnim" x1="146" y1="312" x2="146" y2="346" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" class="stream-flow hidden" />
+
+            <!-- Ruler Scale on Right Wall -->
+            <g fill="#94a3b8" font-size="9" font-family="monospace">
+              <text x="448" y="114">20cm</text>
+              <text x="448" y="166">15cm</text>
+              <text x="448" y="218">10cm</text>
+              <text x="448" y="248" fill="#fb7185" font-weight="700">7cm</text>
+              <text x="448" y="290" fill="#fbbf24" font-weight="700">3cm</text>
+              <text x="448" y="324">0cm</text>
+            </g>
+
+            <!-- Live Floating Depth Callout Badge inside Flow Stage -->
+            <rect x="480" y="148" width="136" height="82" rx="10" fill="rgba(6,10,20,0.88)" stroke="rgba(56,189,248,0.4)" stroke-width="1.5" />
+            <text x="492" y="168" fill="#94a3b8" font-size="9.5" font-weight="700">LIVE SENSOR READING</text>
+            <text id="flowLiveCm" x="492" y="196" fill="#ffffff" font-size="22" font-family="monospace" font-weight="800">8.4 cm</text>
+            <text id="flowLiveUs" x="492" y="216" fill="#22d3ee" font-size="10.5" font-family="monospace">Echo: 676 &mu;s &middot; Flowing</text>
+          </svg>
+        </div>
+
+        <!-- Right Spec Callouts (Matching circular icon style from reference video) -->
+        <div class="callout-stack">
+          <div class="callout-item">
+            <div class="callout-ring">40kHz</div>
+            <div>
+              <div class="callout-title" id="cTitle1">HC-SR04 Ultrasonic</div>
+              <div class="callout-desc" id="cDesc1">Non-contact acoustic ranging above tank</div>
+            </div>
+          </div>
+          <div class="callout-item">
+            <div class="callout-ring">Wi-Fi</div>
+            <div>
+              <div class="callout-title" id="cTitle2">ESP8266 NodeMCU</div>
+              <div class="callout-desc" id="cDesc2">Real-time Blynk Cloud sync &amp; logic</div>
+            </div>
+          </div>
+          <div class="callout-item">
+            <div class="callout-ring" id="cRing3">3mm</div>
+            <div>
+              <div class="callout-title" id="cTitle3">Live Flow Telemetry</div>
+              <div class="callout-desc" id="cDesc3">Instant readings as water rises or drains</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Hardware Status Strip -->
+    <div id="statusBanner" class="status-bar status-HAZARD">
+      <div>
+        <div style="font-size:11px; text-transform:uppercase; font-weight:700; letter-spacing:0.06em;" id="statusTitle">
+          FLASH FLOOD HAZARD (&gt;7.0 CM)
+        </div>
+        <div style="font-size:14px; font-weight:700; color:#fff;" id="statusHeadline">
+          Red LED Active + 5V Buzzer Alarm Triggered
+        </div>
+      </div>
+      <div class="mono" style="font-size:13px;">
+        Depth: <strong id="topDepth" style="color:#fff; font-size:18px;">8.4 cm</strong> &middot;
+        Air Gap: <span id="topGap">11.6 cm</span> &middot;
+        Echo: <span id="topEcho">676 &mu;s</span>
+      </div>
+    </div>
+
+    <!-- TAB 1: INTERACTIVE BREADBOARD -->
+    <section id="tab-circuit" class="grid grid-main">
+      <div class="card">
+        <div class="toolbar">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span style="font-size:12px; color:var(--muted); font-weight:600;">Controller:</span>
+            <div class="seg">
+              <button id="btnEsp" class="active">ESP8266 NodeMCU</button>
+              <button id="btnUno">Arduino Uno (Tinkercad)</button>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button id="autoRainBtn" class="btn btn-safe">Simulate Rain Cycle</button>
+            <button id="testBuzzerBtn" class="btn">Test Buzzer</button>
+          </div>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <svg id="circuitSvg" viewBox="0 0 840 420" style="width:100%; min-width:620px; height:auto; display:block;">
+            <defs>
+              <filter id="glowG" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              <filter id="glowY" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              <filter id="glowR" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            </defs>
+
+            <rect width="840" height="420" rx="10" fill="#060a14" />
+            <text id="canvasTitle" x="30" y="32" fill="#f8fafc" font-size="14" font-weight="bold">HydroAlert Hardware Circuit (ESP8266 NodeMCU)</text>
+            <text x="30" y="50" fill="#94a3b8" font-size="11">Click any component on the breadboard to inspect its pin connections</text>
+
+            <!-- Breadboard -->
+            <rect x="30" y="175" width="540" height="215" rx="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2" />
+            <line x1="50" y1="192" x2="550" y2="192" stroke="#ef4444" stroke-width="2" />
+            <text x="38" y="196" fill="#dc2626" font-size="11" font-weight="bold">+</text>
+            <line x1="50" y1="205" x2="550" y2="205" stroke="#2563eb" stroke-width="2" />
+            <text x="39" y="209" fill="#2563eb" font-size="12" font-weight="bold">-</text>
+            <line x1="50" y1="362" x2="550" y2="362" stroke="#ef4444" stroke-width="2" />
+            <text x="38" y="366" fill="#dc2626" font-size="11" font-weight="bold">+</text>
+            <line x1="50" y1="375" x2="550" y2="375" stroke="#2563eb" stroke-width="2" />
+            <text x="39" y="379" fill="#2563eb" font-size="12" font-weight="bold">-</text>
+            <rect x="45" y="276" width="510" height="12" rx="2" fill="#cbd5e1" />
+            <g id="bbHoles"></g>
+
+            <!-- MCU -->
+            <g id="part-mcu" class="part-hover" data-part="mcu">
+              <rect id="mcuBody" x="65" y="217" width="172" height="130" rx="6" fill="#1e293b" stroke="#475569" stroke-width="2" />
+              <rect id="mcuShield" x="80" y="246" width="66" height="72" rx="3" fill="#94a3b8" stroke="#64748b" />
+              <text id="mcuChipTxt1" x="113" y="278" fill="#0f172a" font-size="9" font-weight="bold" text-anchor="middle">ESP-12E</text>
+              <text id="mcuChipTxt2" x="113" y="290" fill="#0f172a" font-size="8" font-family="monospace" text-anchor="middle">Wi-Fi</text>
+              <rect x="55" y="268" width="14" height="28" rx="2" fill="#cbd5e1" stroke="#64748b" />
+              <text id="mcuPinsTop" x="186" y="236" fill="#38bdf8" font-size="8" font-family="monospace" text-anchor="middle">VIN GND D1 D2</text>
+              <text id="mcuPinsBot" x="186" y="336" fill="#38bdf8" font-size="8" font-family="monospace" text-anchor="middle">D5  D6  D7 D8</text>
+              <text id="mcuName" x="192" y="285" fill="#f8fafc" font-size="10" font-weight="bold" text-anchor="middle">NodeMCU</text>
+            </g>
+
+            <!-- Jumper Wires -->
+            <path d="M 185,222 C 185,200 110,192 95,192" fill="none" stroke="#ef4444" stroke-width="2.5" />
+            <path d="M 202,222 C 202,208 135,205 120,205 L 120,375" fill="none" stroke="#1e293b" stroke-width="2.5" />
+            <path d="M 218,222 C 218,150 610,150 645,120" fill="none" stroke="#06b6d4" stroke-width="2.5" />
+            <path d="M 233,222 C 245,160 640,160 668,120" fill="none" stroke="#a855f7" stroke-width="2.5" />
+            <path d="M 540,192 C 585,192 615,155 622,120" fill="none" stroke="#ef4444" stroke-width="2.5" />
+            <path d="M 540,205 C 605,205 685,160 692,120" fill="none" stroke="#1e293b" stroke-width="2.5" />
+            <path d="M 182,344 L 182,354 L 308,354 L 308,312" fill="none" stroke="#10b981" stroke-width="2.5" />
+            <path d="M 199,344 L 199,358 L 368,358 L 368,312" fill="none" stroke="#f59e0b" stroke-width="2.5" />
+            <path d="M 216,344 L 216,362 L 428,362 L 428,312" fill="none" stroke="#f43f5e" stroke-width="2.5" />
+            <path d="M 232,344 L 232,368 L 502,368 L 502,312" fill="none" stroke="#fb923c" stroke-width="2.5" />
+
+            <!-- Resistors -->
+            <g class="part-hover" data-part="resistors">
+              <line x1="308" y1="264" x2="308" y2="312" stroke="#64748b" stroke-width="2" />
+              <rect x="302" y="270" width="12" height="24" rx="3" fill="#fde68a" stroke="#b45309" stroke-width="1.5" />
+              <rect x="302" y="274" width="12" height="2.5" fill="#dc2626" /><rect x="302" y="279" width="12" height="2.5" fill="#dc2626" /><rect x="302" y="284" width="12" height="2.5" fill="#78350f" />
+              <line x1="368" y1="264" x2="368" y2="312" stroke="#64748b" stroke-width="2" />
+              <rect x="362" y="270" width="12" height="24" rx="3" fill="#fde68a" stroke="#b45309" stroke-width="1.5" />
+              <rect x="362" y="274" width="12" height="2.5" fill="#dc2626" /><rect x="362" y="279" width="12" height="2.5" fill="#dc2626" /><rect x="362" y="284" width="12" height="2.5" fill="#78350f" />
+              <line x1="428" y1="264" x2="428" y2="312" stroke="#64748b" stroke-width="2" />
+              <rect x="422" y="270" width="12" height="24" rx="3" fill="#fde68a" stroke="#b45309" stroke-width="1.5" />
+              <rect x="422" y="274" width="12" height="2.5" fill="#dc2626" /><rect x="422" y="279" width="12" height="2.5" fill="#dc2626" /><rect x="422" y="284" width="12" height="2.5" fill="#78350f" />
+              <text x="368" y="304" fill="#334155" font-size="8" font-weight="bold" text-anchor="middle">3&times; 220&Omega;</text>
+            </g>
+
+            <!-- LEDs -->
+            <g class="part-hover" data-part="green_led">
+              <line x1="308" y1="242" x2="308" y2="264" stroke="#64748b" stroke-width="2" />
+              <line x1="322" y1="242" x2="322" y2="205" stroke="#1e293b" stroke-width="2" />
+              <circle id="ledGreen" cx="315" cy="232" r="13" fill="#14532d" stroke="#166534" stroke-width="2" />
+              <text x="315" y="214" fill="#0f172a" font-size="9" font-weight="bold" text-anchor="middle">SAFE</text>
+            </g>
+            <g class="part-hover" data-part="yellow_led">
+              <line x1="368" y1="242" x2="368" y2="264" stroke="#64748b" stroke-width="2" />
+              <line x1="382" y1="242" x2="382" y2="205" stroke="#1e293b" stroke-width="2" />
+              <circle id="ledYellow" cx="375" cy="232" r="13" fill="#713f12" stroke="#854d0e" stroke-width="2" />
+              <text x="375" y="214" fill="#0f172a" font-size="9" font-weight="bold" text-anchor="middle">WARN</text>
+            </g>
+            <g class="part-hover" data-part="red_led">
+              <line x1="428" y1="242" x2="428" y2="264" stroke="#64748b" stroke-width="2" />
+              <line x1="442" y1="242" x2="442" y2="205" stroke="#1e293b" stroke-width="2" />
+              <circle id="ledRed" cx="435" cy="232" r="13" fill="#ef4444" stroke="#991b1b" stroke-width="2" filter="url(#glowR)" />
+              <text x="435" y="214" fill="#0f172a" font-size="9" font-weight="bold" text-anchor="middle">RISK</text>
+            </g>
+
+            <!-- 5V Active Buzzer -->
+            <g class="part-hover" data-part="buzzer">
+              <line x1="502" y1="258" x2="502" y2="312" stroke="#fb923c" stroke-width="2" />
+              <line x1="518" y1="258" x2="518" y2="375" stroke="#1e293b" stroke-width="2" />
+              <circle id="buzzerRing" cx="510" cy="242" r="28" fill="none" stroke="#f43f5e" stroke-width="1.5" class="buzzer-ping" />
+              <circle id="buzzerBody" cx="510" cy="242" r="21" fill="#1e293b" stroke="#f43f5e" stroke-width="2.5" />
+              <circle cx="510" cy="242" r="5" fill="#94a3b8" />
+              <text x="510" y="274" fill="#0f172a" font-size="9" font-weight="bold" text-anchor="middle">5V BUZZER</text>
+            </g>
+
+            <!-- HC-SR04 Sensor -->
+            <g class="part-hover" data-part="hcsr04">
+              <rect x="595" y="45" width="135" height="62" rx="6" fill="#1d4ed8" stroke="#22d3ee" stroke-width="2.5" />
+              <circle cx="628" cy="76" r="20" fill="#cbd5e1" stroke="#475569" stroke-width="2" />
+              <circle cx="628" cy="76" r="12" fill="#334155" />
+              <circle cx="697" cy="76" r="20" fill="#cbd5e1" stroke="#475569" stroke-width="2" />
+              <circle cx="697" cy="76" r="12" fill="#334155" />
+              <text x="662" y="57" fill="#fff" font-size="9" font-weight="bold" text-anchor="middle">HC-SR04</text>
+              <rect x="618" y="107" width="80" height="12" rx="2" fill="#0f172a" />
+              <text x="658" y="116" fill="#94a3b8" font-size="7" font-family="monospace" text-anchor="middle">VCC TRIG ECHO GND</text>
+            </g>
+
+            <!-- Acrylic Water Tank -->
+            <rect x="605" y="150" width="115" height="235" rx="6" fill="rgba(15, 23, 42, 0.7)" stroke="#38bdf8" stroke-width="2" />
+            <line id="trigBeam" x1="628" y1="122" x2="628" y2="285" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="4 4" />
+            <line id="echoBeam" x1="697" y1="285" x2="697" y2="122" stroke="#a855f7" stroke-width="1.5" stroke-dasharray="4 4" />
+            <rect id="waterRect" x="607" y="285" width="111" height="97" rx="3" fill="rgba(244, 63, 94, 0.55)" />
+            <line id="waterTopLine" x1="607" y1="285" x2="718" y2="285" stroke="#fff" stroke-width="1.5" opacity="0.7" />
+            <text id="waterText" x="662" y="335" fill="#fff" font-size="11" font-family="monospace" font-weight="bold" text-anchor="middle">8.4 cm</text>
+            <text x="662" y="405" fill="#94a3b8" font-size="10" text-anchor="middle">Acrylic Tank (20cm)</text>
+          </svg>
+        </div>
+
+        <div class="slider-box">
+          <div class="slider-wrap">
+            <div class="slider-labels">
+              <span style="font-weight:600; color:#e2e8f0;">Ultrasonic Tank Water Level Slider:</span>
+              <span class="mono" style="color:#22d3ee; font-weight:700;" id="sliderReadout">8.4 cm / 20.0 cm</span>
+            </div>
+            <input id="depthSlider" type="range" min="0" max="20" step="0.2" value="8.4" />
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn preset-btn" data-val="1.5">Safe (1.5cm)</button>
+            <button class="btn preset-btn" data-val="4.8">Caution (4.8cm)</button>
+            <button class="btn preset-btn" data-val="9.2">Hazard (9.2cm)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Sidebar: Component Inspector & Serial Monitor -->
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        <div class="card">
+          <div style="font-size:11px; color:#22d3ee; font-weight:700; text-transform:uppercase; letter-spacing:0.05em;">Component Inspector</div>
+          <h3 id="inspTitle" style="font-size:15px; color:#fff; margin:4px 0 10px;">HC-SR04 Ultrasonic Sensor</h3>
+          <div class="card-dark" style="margin-bottom:10px;">
+            <div id="inspPinLabel" style="font-size:10px; color:var(--muted); text-transform:uppercase; font-weight:700;">ESP8266 NodeMCU Pins</div>
+            <div id="inspPins" class="mono" style="font-size:12px; color:#67e8f9; margin-top:4px;">VCC &rarr; VIN(5V), GND &rarr; GND, TRIG &rarr; D1 (GPIO5), ECHO &rarr; D2 (GPIO4)</div>
+          </div>
+          <p id="inspBoard" style="font-size:12px; color:#cbd5e1; margin-bottom:8px;">Mounted facing downward above the 20 cm acrylic water tank.</p>
+          <p id="inspDesc" style="font-size:12px; color:var(--muted);">Measures air gap using 40kHz acoustic pulse echo duration: Distance = (Time &times; 0.0343) / 2.</p>
+        </div>
+
+        <div class="card" style="flex:1; display:flex; flex-direction:column;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span style="font-size:12px; font-weight:700; color:#e2e8f0;">Serial Monitor (9600 baud)</span>
+            <span class="mono" style="font-size:11px; color:var(--emerald);">LIVE</span>
+          </div>
+          <div id="serialBox" class="serial mono"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TINKERCAD GUIDE -->
+    <section id="tab-tinkercad" class="hidden">
+      <div class="card" style="margin-bottom:18px; border-color:rgba(245, 158, 11, 0.35); background:rgba(120, 53, 15, 0.2);">
+        <strong style="color:#fff; display:block; margin-bottom:4px; font-size:13px;">Note for Tinkercad Circuits:</strong>
+        <span style="font-size:12px; color:#fde68a;">Tinkercad does not include an ESP8266 NodeMCU board or Blynk Wi-Fi simulation. Select <strong>Arduino Uno R3</strong> in Tinkercad and wire using the table and code below — the HC-SR04 sensor, 3 LEDs, and buzzer work identically.</span>
+      </div>
+      <div class="grid grid-two">
+        <div class="card">
+          <div class="toolbar">
+            <h3 style="font-size:15px; color:#fff;">Tinkercad Wiring Table (Arduino Uno R3)</h3>
+            <a href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Open Tinkercad</a>
+          </div>
+          <table class="mono">
+            <thead><tr><th>Part</th><th>Arduino Uno Pin</th></tr></thead>
+            <tbody>
+              <tr><td>HC-SR04 VCC</td><td style="color:#fda4af;">5V</td></tr>
+              <tr><td>HC-SR04 GND</td><td style="color:var(--muted);">GND</td></tr>
+              <tr><td>HC-SR04 TRIG</td><td style="color:#22d3ee;">Pin 9</td></tr>
+              <tr><td>HC-SR04 ECHO</td><td style="color:#c084fc;">Pin 10</td></tr>
+              <tr><td>Green LED + 220&Omega;</td><td style="color:#6ee7b7;">Pin 2 &amp; GND</td></tr>
+              <tr><td>Yellow LED + 220&Omega;</td><td style="color:#fde68a;">Pin 3 &amp; GND</td></tr>
+              <tr><td>Red LED + 220&Omega;</td><td style="color:#fda4af;">Pin 4 &amp; GND</td></tr>
+              <tr><td>Piezo Buzzer (+)</td><td style="color:#fdba74;">Pin 5 &amp; GND</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="toolbar">
+            <h3 style="font-size:15px; color:#fff;">Tinkercad Sketch (Paste into Code &rarr; Text)</h3>
+            <button id="copyTinkerBtn" class="btn btn-primary">Copy Tinkercad Code</button>
+          </div>
+          <pre id="tinkerCode" class="mono"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: WOKWI WI-FI MODEL -->
+    <section id="tab-wokwi" class="hidden">
+      <div class="card" style="margin-bottom:18px; border-color:rgba(6, 182, 212, 0.35); background:rgba(8, 51, 68, 0.25);">
+        <strong style="color:#fff; display:block; margin-bottom:4px; font-size:13px;">Wokwi ESP32 Simulator (Auto-Wired Circuit + Code)</strong>
+        <span style="font-size:12px; color:#a5f3fc;">1. Open a new ESP32 project on <strong>wokwi.com</strong> &middot; 2. Click the <code>diagram.json</code> tab and paste the JSON on the left &middot; 3. Click <code>sketch.ino</code> and paste the code on the right &middot; 4. Press the green Play button, then click the HC-SR04 sensor to drag water distance!</span>
+      </div>
+      <div class="grid grid-two">
+        <div class="card">
+          <div class="toolbar">
+            <h3 style="font-size:15px; color:#fff;">1. Wokwi diagram.json</h3>
+            <div style="display:flex; gap:8px;">
+              <a href="https://wokwi.com/projects/new/esp32" target="_blank" rel="noopener noreferrer" class="btn">Open Wokwi ESP32</a>
+              <button id="copyWokwiBtn" class="btn btn-primary">Copy diagram.json</button>
+            </div>
+          </div>
+          <pre id="wokwiJson" class="mono"></pre>
+        </div>
+        <div class="card">
+          <div class="toolbar">
+            <h3 style="font-size:15px; color:#fff;">2. Wokwi sketch.ino (ESP32)</h3>
+            <button id="copyWokwiCodeBtn" class="btn btn-primary">Copy sketch.ino</button>
+          </div>
+          <pre id="wokwiCode" class="mono"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const PARTS = {
+      mcu: { title: 'Microcontroller Unit', esp: 'ESP8266 NodeMCU v3 (VIN 5V, GND, D1, D2, D5–D8)', uno: 'Arduino Uno R3 (5V, GND, Pins 9, 10, 2–5)', board: 'Straddles the central ravine of the breadboard.', desc: 'Reads HC-SR04 ultrasonic pulse echo, calculates water depth = 20 - distance, and triggers LEDs & buzzer.' },
+      hcsr04: { title: 'HC-SR04 Ultrasonic Sensor', esp: 'VCC -> VIN(5V), GND -> GND, TRIG -> D1(GPIO5), ECHO -> D2(GPIO4)', uno: 'VCC -> 5V, GND -> GND, TRIG -> Pin 9, ECHO -> Pin 10', board: 'Mounted above the 20 cm acrylic water tank.', desc: 'Sends 40kHz acoustic pulses and measures echo return time in microseconds.' },
+      green_led: { title: 'Green LED (Safe < 3.0 cm)', esp: 'Anode -> 220Ω -> D5 (GPIO14), Cathode -> GND', uno: 'Anode -> 220Ω -> Pin 2, Cathode -> GND', board: 'Breadboard row 20 with series 220Ω resistor.', desc: 'Indicates safe road depth (<3 cm) for two-wheelers.' },
+      yellow_led: { title: 'Yellow LED (Caution 3.0–7.0 cm)', esp: 'Anode -> 220Ω -> D6 (GPIO12), Cathode -> GND', uno: 'Anode -> 220Ω -> Pin 3, Cathode -> GND', board: 'Breadboard row 24 with series 220Ω resistor.', desc: 'Warns commuters of accumulating water and hidden potholes.' },
+      red_led: { title: 'Red LED (Hazard > 7.0 cm)', esp: 'Anode -> 220Ω -> D7 (GPIO13), Cathode -> GND', uno: 'Anode -> 220Ω -> Pin 4, Cathode -> GND', board: 'Breadboard row 28 with series 220Ω resistor.', desc: 'Signals critical flood depth (>7 cm) risking scooter exhaust hydro-lock.' },
+      buzzer: { title: '5V Active Piezo Buzzer', esp: 'Positive (+) -> D8 (GPIO15), Negative (-) -> GND', uno: 'Positive (+) -> Pin 5, Negative (-) -> GND', board: 'Breadboard row 33–35.', desc: 'Sounds audible 2.4kHz warning siren when water exceeds 7.0 cm.' },
+      resistors: { title: '3x 220Ω Resistors', esp: 'Connected in series between D5/D6/D7 and LEDs', uno: 'Connected in series between Pins 2/3/4 and LEDs', board: 'Across breadboard center gap.', desc: 'Limits LED current to ~15mA to protect microcontroller pins.' }
+    };
+
+    const TINKER_CODE = `// HydroAlert - Tinkercad Arduino Uno R3 Sketch
+const int TRIG_PIN = 9;
+const int ECHO_PIN = 10;
+const int LED_GREEN = 2;
+const int LED_YELLOW = 3;
+const int LED_RED = 4;
+const int BUZZER_PIN = 5;
+const float TANK_HEIGHT_CM = 20.0;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  pinMode(LED_GREEN, OUTPUT);
+  pinMode(LED_YELLOW, OUTPUT);
+  pinMode(LED_RED, OUTPUT);
+  pinMode(BUZZER_PIN, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(TRIG_PIN, LOW); delayMicroseconds(2);
+  digitalWrite(TRIG_PIN, HIGH); delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+
+  long duration = pulseIn(ECHO_PIN, HIGH, 30000);
+  float airGap = (duration * 0.0343) / 2.0;
+  float depth = max(0.0f, TANK_HEIGHT_CM - airGap);
+
+  Serial.print("Depth: "); Serial.print(depth, 1); Serial.println(" cm");
+
+  if (depth < 3.0) {
+    digitalWrite(LED_GREEN, HIGH); digitalWrite(LED_YELLOW, LOW); digitalWrite(LED_RED, LOW);
+    noTone(BUZZER_PIN);
+  } else if (depth <= 7.0) {
+    digitalWrite(LED_GREEN, LOW); digitalWrite(LED_YELLOW, HIGH); digitalWrite(LED_RED, LOW);
+    noTone(BUZZER_PIN);
+  } else {
+    digitalWrite(LED_GREEN, LOW); digitalWrite(LED_YELLOW, LOW); digitalWrite(LED_RED, HIGH);
+    tone(BUZZER_PIN, 2400, 250);
+  }
+  delay(500);
+}`;
+
+    const WOKWI_JSON = `{
+  "version": 1,
+  "author": "HydroAlert Team",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-esp32-devkit-v1", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-hc-sr04", "id": "ultrasonic1", "top": -140, "left": 180, "attrs": {} },
+    { "type": "wokwi-led", "id": "ledGreen", "top": 110, "left": 190, "attrs": { "color": "green" } },
+    { "type": "wokwi-led", "id": "ledYellow", "top": 110, "left": 240, "attrs": { "color": "yellow" } },
+    { "type": "wokwi-led", "id": "ledRed", "top": 110, "left": 290, "attrs": { "color": "red" } },
+    { "type": "wokwi-buzzer", "id": "bz1", "top": 105, "left": 350, "attrs": { "volume": "0.6" } },
+    { "type": "wokwi-resistor", "id": "r1", "top": 180, "left": 185, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "r2", "top": 180, "left": 235, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "r3", "top": 180, "left": 285, "attrs": { "value": "220" } }
+  ],
+  "connections": [
+    [ "ultrasonic1:VCC", "esp:VIN", "red", [ "v0" ] ],
+    [ "ultrasonic1:GND", "esp:GND.1", "black", [ "v0" ] ],
+    [ "ultrasonic1:TRIG", "esp:D5", "cyan", [ "v0" ] ],
+    [ "ultrasonic1:ECHO", "esp:D18", "purple", [ "v0" ] ],
+    [ "esp:D14", "r1:1", "green", [ "h0" ] ], [ "r1:2", "ledGreen:A", "green", [ "v0" ] ], [ "ledGreen:C", "esp:GND.2", "black", [ "v0" ] ],
+    [ "esp:D27", "r2:1", "gold", [ "h0" ] ], [ "r2:2", "ledYellow:A", "gold", [ "v0" ] ], [ "ledYellow:C", "esp:GND.2", "black", [ "v0" ] ],
+    [ "esp:D26", "r3:1", "red", [ "h0" ] ], [ "r3:2", "ledRed:A", "red", [ "v0" ] ], [ "ledRed:C", "esp:GND.2", "black", [ "v0" ] ],
+    [ "esp:D25", "bz1:1", "orange", [ "h0" ] ], [ "bz1:2", "esp:GND.2", "black", [ "v0" ] ]
+  ],
+  "serialMonitor": { "display": "auto" }
+}`;
+
+    const WOKWI_CODE = `// HydroAlert - Wokwi ESP32 Prototype Sketch
+const int TRIG_PIN = 5;
+const int ECHO_PIN = 18;
+const int LED_GREEN = 14;
+const int LED_YELLOW = 27;
+const int LED_RED = 26;
+const int BUZZER_PIN = 25;
+const float TANK_HEIGHT_CM = 20.0;
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  pinMode(LED_GREEN, OUTPUT);
+  pinMode(LED_YELLOW, OUTPUT);
+  pinMode(LED_RED, OUTPUT);
+  pinMode(BUZZER_PIN, OUTPUT);
+  Serial.println("HydroAlert Wokwi ESP32 Started!");
+}
+
+void loop() {
+  digitalWrite(TRIG_PIN, LOW); delayMicroseconds(2);
+  digitalWrite(TRIG_PIN, HIGH); delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+
+  long duration = pulseIn(ECHO_PIN, HIGH, 30000);
+  float airGap = (duration * 0.0343) / 2.0;
+  float waterDepth = TANK_HEIGHT_CM - airGap;
+  if (waterDepth < 0) waterDepth = 0;
+
+  Serial.print("Air Gap: "); Serial.print(airGap, 1);
+  Serial.print(" cm | Water Depth: "); Serial.print(waterDepth, 1); Serial.println(" cm");
+  delay(400);
+}`;
+
+    document.getElementById('tinkerCode').textContent = TINKER_CODE;
+    document.getElementById('wokwiJson').textContent = WOKWI_JSON;
+    document.getElementById('wokwiCode').textContent = WOKWI_CODE;
+
+    // Populate breadboard holes
+    const holesG = document.getElementById('bbHoles');
+    const rows = [224, 238, 252, 266, 298, 312, 326, 340];
+    for (let c = 0; c < 28; c++) {
+      const x = 60 + c * 17.5;
+      rows.forEach(y => {
+        const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        r.setAttribute('x', x); r.setAttribute('y', y);
+        r.setAttribute('width', '4'); r.setAttribute('height', '4');
+        r.setAttribute('rx', '0.8'); r.setAttribute('fill', '#475569'); r.setAttribute('opacity', '0.45');
+        holesG.appendChild(r);
+      });
+    }
+
+    let depth = 8.4;
+    let board = 'esp8266';
+    let selectedPart = 'hcsr04';
+    let muted = true;
+    let buzzerOn = true;
+    let autoTimer = null;
+    let autoDir = 1;
+    let audioCtx = null;
+    let alarmTimer = null;
+
+    // Studio showcase state
+    let currentStage = 'components';
+    let flowMode = 'inflow'; // 'inflow' | 'drain' | 'idle'
+    let vesselType = 'acrylic'; // 'acrylic' | 'drain'
+    let flowLoopTimer = null;
+    let sequenceTimers = [];
+
+    function chirp(freq = 2400, ms = 140) {
+      if (muted) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        g.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + ms / 1000);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + ms / 1000);
+      } catch (e) {}
+    }
+
+    function syncBuzzer() {
+      if (!muted && buzzerOn) {
+        if (!alarmTimer) {
+          chirp();
+          alarmTimer = setInterval(() => chirp(), 500);
+        }
+      } else if (alarmTimer) {
+        clearInterval(alarmTimer);
+        alarmTimer = null;
+      }
+    }
+
+    function setStage(stage) {
+      currentStage = stage;
+      document.querySelectorAll('.stage-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-stage') === stage);
+      });
+
+      const watermark = document.getElementById('studioWatermark');
+      const eyebrow = document.getElementById('stageEyebrow');
+      const title = document.getElementById('stageTitle');
+      const desc = document.getElementById('stageDesc');
+      const stageControls = document.getElementById('stageControls');
+      const flowControls = document.getElementById('flowControls');
+      const assemblySvg = document.getElementById('assemblySvg');
+      const flowTankSvg = document.getElementById('flowTankSvg');
+
+      const asmBreadboard = document.getElementById('asmBreadboard');
+      const asmEsp = document.getElementById('asmEsp');
+      const asmSensor = document.getElementById('asmSensor');
+      const asmLeds = document.getElementById('asmLeds');
+      const asmBuzzer = document.getElementById('asmBuzzer');
+      const asmWires = document.getElementById('asmWires');
+      const labels = ['lblBreadboard', 'lblEsp', 'lblSensor', 'lblLeds', 'lblBuzzer'];
+
+      stopFlowLoop();
+
+      if (stage === 'components') {
+        assemblySvg.classList.remove('hidden');
+        flowTankSvg.classList.add('hidden');
+        stageControls.classList.remove('hidden');
+        flowControls.classList.add('hidden');
+        document.getElementById('nextStageBtn').textContent = 'Assemble onto ESP8266 →';
+
+        watermark.textContent = 'components';
+        eyebrow.textContent = 'STAGE 01 · EXPLODED HARDWARE PARTS';
+        title.textContent = 'Individual IoT components before assembly';
+        desc.textContent = 'Inspect each HydroAlert module separately: ESP8266 NodeMCU v3 Wi-Fi board, HC-SR04 40kHz ultrasonic sensor, 3 status LEDs with 220Ω resistors, and a 5V active buzzer.';
+
+        // Explode positions cleanly
+        asmBreadboard.style.transform = 'translate(0px, 34px)';
+        asmEsp.style.transform = 'translate(-95px, -78px)';
+        asmSensor.style.transform = 'translate(85px, -12px)';
+        asmLeds.style.transform = 'translate(108px, -104px)';
+        asmBuzzer.style.transform = 'translate(105px, 56px)';
+        asmWires.style.opacity = '0';
+        labels.forEach(id => { document.getElementById(id).style.opacity = '1'; });
+
+        document.getElementById('cTitle1').textContent = 'HC-SR04 Ultrasonic';
+        document.getElementById('cDesc1').textContent = '4-pin acoustic module (VCC, TRIG, ECHO, GND)';
+        document.getElementById('cTitle2').textContent = 'ESP8266 NodeMCU v3';
+        document.getElementById('cDesc2').textContent = '3.3V Wi-Fi MCU controlling GPIOs D1, D2, D5–D8';
+        document.getElementById('cRing3').textContent = '220Ω';
+        document.getElementById('cTitle3').textContent = 'LEDs + 5V Buzzer';
+        document.getElementById('cDesc3').textContent = 'Protected optical warning indicators & siren';
+      } else if (stage === 'assembled') {
+        assemblySvg.classList.remove('hidden');
+        flowTankSvg.classList.add('hidden');
+        stageControls.classList.remove('hidden');
+        flowControls.classList.add('hidden');
+        document.getElementById('nextStageBtn').textContent = 'Mount on Flowing Tank / Drain →';
+
+        watermark.textContent = 'assembled';
+        eyebrow.textContent = 'STAGE 02 · ESP8266 CIRCUIT ASSEMBLY';
+        title.textContent = 'Assembled ESP8266 hardware node';
+        desc.textContent = 'All components snap cleanly onto the 400-pin breadboard with jumper wiring to NodeMCU pins D1/D2 (ultrasonic) and D5–D8 (LEDs + 5V buzzer), ready for tank mounting.';
+
+        // Snap smoothly into assembled positions
+        asmBreadboard.style.transform = 'translate(0px, 0px)';
+        asmEsp.style.transform = 'translate(0px, 0px)';
+        asmSensor.style.transform = 'translate(0px, 0px)';
+        asmLeds.style.transform = 'translate(0px, 0px)';
+        asmBuzzer.style.transform = 'translate(0px, 0px)';
+        asmWires.style.opacity = '1';
+        labels.forEach(id => { document.getElementById(id).style.opacity = '0'; });
+
+        document.getElementById('cTitle1').textContent = 'Wired D1 & D2 Pins';
+        document.getElementById('cDesc1').textContent = 'TRIG & ECHO synced to ESP8266 timer loop';
+        document.getElementById('cTitle2').textContent = 'Blynk Cloud Linked';
+        document.getElementById('cDesc2').textContent = 'Streams live depth to Virtual Pin V0';
+        document.getElementById('cRing3').textContent = 'LIVE';
+        document.getElementById('cTitle3').textContent = 'GPIO14–15 Active';
+        document.getElementById('cDesc3').textContent = 'Green / Yellow / Red LEDs + Buzzer synced';
+      } else {
+        assemblySvg.classList.add('hidden');
+        flowTankSvg.classList.remove('hidden');
+        stageControls.classList.add('hidden');
+        flowControls.classList.remove('hidden');
+
+        watermark.textContent = 'flowing';
+        eyebrow.textContent = 'STAGE 03 · REALISTIC SENSOR FLOW TEST';
+        title.textContent = 'Acrylic tank & drain with live water flow';
+        desc.textContent = 'Water pours continuously into the vessel while the fitted HC-SR04 fires 40kHz acoustic pulses onto the rippling surface, updating depth & echo readings in real time.';
+
+        document.getElementById('cTitle1').textContent = '40kHz Echo Beam';
+        document.getElementById('cDesc1').textContent = 'Measures air gap above moving water waves';
+        document.getElementById('cTitle2').textContent = 'Dynamic Flow Physics';
+        document.getElementById('cDesc2').textContent = 'Pour rainwater in or open drain valve live';
+        document.getElementById('cRing3').textContent = 'LIVE';
+        document.getElementById('cTitle3').textContent = 'Real-Time Depth';
+        document.getElementById('cDesc3').textContent = 'Updates LEDs, buzzer & serial monitor live';
+
+        startFlowLoop();
+      }
+    }
+
+    function stopFlowLoop() {
+      if (flowLoopTimer) {
+        clearInterval(flowLoopTimer);
+        flowLoopTimer = null;
+      }
+    }
+
+    function startFlowLoop() {
+      stopFlowLoop();
+      flowLoopTimer = setInterval(() => {
+        if (currentStage !== 'tank') return;
+        const inflowGroup = document.getElementById('inflowStreamGroup');
+        const drainStream = document.getElementById('drainStreamAnim');
+        const bubbles = document.getElementById('flowBubbles');
+
+        if (flowMode === 'inflow') {
+          inflowGroup.style.opacity = '1';
+          drainStream.classList.add('hidden');
+          bubbles.style.opacity = '1';
+          let next = parseFloat((depth + 0.25).toFixed(2));
+          if (next >= 13.5) {
+            flowMode = 'drain';
+          }
+          updateSimulation(next);
+        } else if (flowMode === 'drain') {
+          inflowGroup.style.opacity = '0.15';
+          drainStream.classList.remove('hidden');
+          bubbles.style.opacity = '0.3';
+          let next = parseFloat((depth - 0.28).toFixed(2));
+          if (next <= 1.4) {
+            flowMode = 'inflow';
+          }
+          updateSimulation(next);
+        } else {
+          inflowGroup.style.opacity = '0';
+          drainStream.classList.add('hidden');
+          bubbles.style.opacity = '0';
+        }
+      }, 220);
+    }
+
+    function updateInspector() {
+      const info = PARTS[selectedPart];
+      document.getElementById('inspTitle').textContent = info.title;
+      document.getElementById('inspPinLabel').textContent = board === 'esp8266' ? 'ESP8266 NodeMCU Pins' : 'Arduino Uno (Tinkercad) Pins';
+      document.getElementById('inspPins').textContent = board === 'esp8266' ? info.esp : info.uno;
+      document.getElementById('inspBoard').textContent = 'Breadboard: ' + info.board;
+      document.getElementById('inspDesc').textContent = info.desc;
+    }
+
+    function updateSimulation(val) {
+      depth = Math.max(0, Math.min(20, parseFloat(val)));
+      document.getElementById('depthSlider').value = depth;
+      const airGap = Math.max(0.5, 20.0 - depth);
+      const echoUs = Math.round((airGap * 2) / 0.0343);
+      const status = depth < 3.0 ? 'SAFE' : depth <= 7.0 ? 'CAUTION' : 'HAZARD';
+      buzzerOn = status === 'HAZARD';
+
+      // Top status bar
+      const banner = document.getElementById('statusBanner');
+      banner.className = 'status-bar status-' + status;
+      document.getElementById('statusTitle').textContent =
+        status === 'SAFE' ? 'ROAD SURFACE SAFE (<3.0 CM)' : status === 'CAUTION' ? 'WATER ACCUMULATION CAUTION (3.0–7.0 CM)' : 'FLASH FLOOD HAZARD (>7.0 CM)';
+      document.getElementById('statusHeadline').textContent =
+        status === 'SAFE' ? 'Green LED ON · Clear for Two-Wheelers' : status === 'CAUTION' ? 'Yellow LED ON · Pothole Concealment Risk' : 'Red LED ON + 5V Buzzer Alarm Triggered';
+      document.getElementById('topDepth').textContent = depth.toFixed(1) + ' cm';
+      document.getElementById('topGap').textContent = airGap.toFixed(1) + ' cm';
+      document.getElementById('topEcho').textContent = echoUs + ' µs';
+      document.getElementById('sliderReadout').textContent = depth.toFixed(1) + ' cm / 20.0 cm';
+
+      // Studio Assembled Board LEDs + Glow Bar
+      const boardGlow = document.getElementById('boardGlowBar');
+      const sLedG = document.getElementById('stageLedG');
+      const sLedY = document.getElementById('stageLedY');
+      const sLedR = document.getElementById('stageLedR');
+      const flowPoleLed = document.getElementById('flowPoleLed');
+      if (status === 'SAFE') {
+        boardGlow.setAttribute('fill', '#10b981');
+        sLedG.setAttribute('fill', '#22c55e'); sLedG.setAttribute('filter', 'url(#studioGlow)');
+        sLedY.setAttribute('fill', '#713f12'); sLedY.removeAttribute('filter');
+        sLedR.setAttribute('fill', '#7f1d1d'); sLedR.removeAttribute('filter');
+        flowPoleLed.setAttribute('fill', '#22c55e');
+      } else if (status === 'CAUTION') {
+        boardGlow.setAttribute('fill', '#f59e0b');
+        sLedG.setAttribute('fill', '#14532d'); sLedG.removeAttribute('filter');
+        sLedY.setAttribute('fill', '#facc15'); sLedY.setAttribute('filter', 'url(#studioGlow)');
+        sLedR.setAttribute('fill', '#7f1d1d'); sLedR.removeAttribute('filter');
+        flowPoleLed.setAttribute('fill', '#facc15');
+      } else {
+        boardGlow.setAttribute('fill', '#f43f5e');
+        sLedG.setAttribute('fill', '#14532d'); sLedG.removeAttribute('filter');
+        sLedY.setAttribute('fill', '#713f12'); sLedY.removeAttribute('filter');
+        sLedR.setAttribute('fill', '#ef4444'); sLedR.setAttribute('filter', 'url(#studioGlow)');
+        flowPoleLed.setAttribute('fill', '#ef4444');
+      }
+
+      // Studio Stage 3 Realistic Flowing Tank Water Physics
+      const tankMaxPx = 212;
+      const waterPx = Math.max(4, Math.min(tankMaxPx, (depth / 20.0) * tankMaxPx));
+      const surfaceY = 322 - waterPx;
+      document.getElementById('flowWaterRect').setAttribute('y', surfaceY);
+      document.getElementById('flowWaterRect').setAttribute('height', waterPx + 10);
+      document.getElementById('flowWaveA').setAttribute(
+        'd',
+        `M 190,${surfaceY} Q 235,${surfaceY - 6} 280,${surfaceY} T 370,${surfaceY} T 460,${surfaceY} T 550,${surfaceY} T 640,${surfaceY} T 730,${surfaceY} L 730,${surfaceY + 18} L 190,${surfaceY + 18} Z`
+      );
+      document.getElementById('flowWaveB').setAttribute(
+        'd',
+        `M 190,${surfaceY} Q 235,${surfaceY + 5} 280,${surfaceY} T 370,${surfaceY} T 460,${surfaceY} T 550,${surfaceY} T 640,${surfaceY} T 730,${surfaceY} L 730,${surfaceY + 18} L 190,${surfaceY + 18} Z`
+      );
+      document.getElementById('streamCore').setAttribute('y2', surfaceY + 4);
+      document.getElementById('streamAnim').setAttribute('y2', surfaceY + 4);
+
+      if (status === 'HAZARD') {
+        document.getElementById('waterStopTop').setAttribute('stop-color', 'rgba(244,63,94,0.72)');
+        document.getElementById('waterStopBot').setAttribute('stop-color', 'rgba(136,19,55,0.92)');
+      } else if (status === 'CAUTION') {
+        document.getElementById('waterStopTop').setAttribute('stop-color', 'rgba(245,158,11,0.68)');
+        document.getElementById('waterStopBot').setAttribute('stop-color', 'rgba(120,53,15,0.9)');
+      } else {
+        document.getElementById('waterStopTop').setAttribute('stop-color', 'rgba(34,211,238,0.65)');
+        document.getElementById('waterStopBot').setAttribute('stop-color', 'rgba(8,51,68,0.9)');
+      }
+
+      document.getElementById('flowLiveCm').textContent = depth.toFixed(1) + ' cm';
+      document.getElementById('flowLiveUs').textContent =
+        `Echo: ${echoUs} µs · ${flowMode === 'inflow' ? 'Filling' : flowMode === 'drain' ? 'Draining' : 'Steady'}`;
+
+      // Breadboard LEDs
+      const gLed = document.getElementById('ledGreen');
+      const yLed = document.getElementById('ledYellow');
+      const rLed = document.getElementById('ledRed');
+      gLed.setAttribute('fill', status === 'SAFE' ? '#22c55e' : '#14532d');
+      status === 'SAFE' ? gLed.setAttribute('filter', 'url(#glowG)') : gLed.removeAttribute('filter');
+      yLed.setAttribute('fill', status === 'CAUTION' ? '#facc15' : '#713f12');
+      status === 'CAUTION' ? yLed.setAttribute('filter', 'url(#glowY)') : yLed.removeAttribute('filter');
+      rLed.setAttribute('fill', status === 'HAZARD' ? '#ef4444' : '#7f1d1d');
+      status === 'HAZARD' ? rLed.setAttribute('filter', 'url(#glowR)') : rLed.removeAttribute('filter');
+
+      // Buzzer ring
+      document.getElementById('buzzerRing').style.display = buzzerOn ? 'block' : 'none';
+      document.getElementById('buzzerBody').setAttribute('stroke', buzzerOn ? '#f43f5e' : '#475569');
+      syncBuzzer();
+
+      // Breadboard Tank SVG geometry
+      const px = Math.max(4, Math.min(225, (depth / 20.0) * 225));
+      const topY = 382 - px;
+      const waterColor = status === 'HAZARD' ? 'rgba(244, 63, 94, 0.55)' : status === 'CAUTION' ? 'rgba(245, 158, 11, 0.55)' : 'rgba(6, 182, 212, 0.55)';
+      document.getElementById('waterRect').setAttribute('y', topY);
+      document.getElementById('waterRect').setAttribute('height', px);
+      document.getElementById('waterRect').setAttribute('fill', waterColor);
+      document.getElementById('waterTopLine').setAttribute('y1', topY);
+      document.getElementById('waterTopLine').setAttribute('y2', topY);
+      document.getElementById('trigBeam').setAttribute('y2', topY);
+      document.getElementById('echoBeam').setAttribute('y1', topY);
+      const wt = document.getElementById('waterText');
+      wt.setAttribute('y', Math.min(372, topY + 18));
+      wt.textContent = depth.toFixed(1) + ' cm';
+
+      // Serial monitor lines
+      const sBox = document.getElementById('serialBox');
+      sBox.innerHTML =
+        `<div class="serial-line" style="color:#64748b;">[BOOT] HydroAlert Prototype Ready</div>` +
+        `<div class="serial-line">[HC-SR04] Echo Pulse: <span style="color:#22d3ee;">${echoUs} µs</span></div>` +
+        `<div class="serial-line">[CALC] Air Gap: ${airGap.toFixed(1)} cm &rarr; Water Depth: <strong style="color:#fff;">${depth.toFixed(1)} cm</strong></div>` +
+        `<div class="serial-line" style="color:${status === 'HAZARD' ? '#fb7185' : status === 'CAUTION' ? '#fbbf24' : '#34d399'}; font-weight:700;">[GPIO] ${status === 'SAFE' ? 'GREEN ON (<3cm)' : status === 'CAUTION' ? 'YELLOW ON (3-7cm)' : 'RED ON + BUZZER ALARM (>7cm)'}</div>` +
+        (board === 'esp8266' ? `<div class="serial-line" style="color:#67e8f9;">[BLYNK] VirtualWrite(V0, ${depth.toFixed(1)}) &rarr; OK</div>` : '');
+    }
+
+    // Stage controls
+    document.querySelectorAll('.stage-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sequenceTimers.forEach(t => clearTimeout(t));
+        sequenceTimers = [];
+        setStage(btn.getAttribute('data-stage'));
+      });
+    });
+
+    document.getElementById('nextStageBtn').addEventListener('click', () => {
+      if (currentStage === 'components') setStage('assembled');
+      else if (currentStage === 'assembled') setStage('tank');
+    });
+
+    document.getElementById('playSequenceBtn').addEventListener('click', () => {
+      sequenceTimers.forEach(t => clearTimeout(t));
+      sequenceTimers = [];
+      setStage('components');
+      sequenceTimers.push(setTimeout(() => setStage('assembled'), 2000));
+      sequenceTimers.push(setTimeout(() => {
+        flowMode = 'inflow';
+        updateSimulation(2.2);
+        setStage('tank');
+      }, 4200));
+    });
+
+    document.getElementById('pourBtn').addEventListener('click', () => {
+      flowMode = 'inflow';
+      startFlowLoop();
+    });
+
+    document.getElementById('drainBtn').addEventListener('click', () => {
+      flowMode = 'drain';
+      startFlowLoop();
+    });
+
+    document.getElementById('modeVesselBtn').addEventListener('click', function () {
+      const outer = document.getElementById('vesselOuter');
+      if (vesselType === 'acrylic') {
+        vesselType = 'drain';
+        this.textContent = 'View: Sector 14 Drain';
+        outer.setAttribute('stroke', '#94a3b8');
+        outer.setAttribute('stroke-width', '5');
+      } else {
+        vesselType = 'acrylic';
+        this.textContent = 'View: Acrylic Tank';
+        outer.setAttribute('stroke', '#38bdf8');
+        outer.setAttribute('stroke-width', '2.5');
+      }
+    });
+
+    // Tab switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.getAttribute('data-tab');
+        ['circuit', 'tinkercad', 'wokwi'].forEach(t => {
+          document.getElementById('tab-' + t).classList.toggle('hidden', t !== target);
+        });
+      });
+    });
+
+    // Controller mode switch
+    document.getElementById('btnEsp').addEventListener('click', () => {
+      board = 'esp8266';
+      document.getElementById('btnEsp').classList.add('active');
+      document.getElementById('btnUno').classList.remove('active');
+      document.getElementById('canvasTitle').textContent = 'HydroAlert Hardware Circuit (ESP8266 NodeMCU)';
+      document.getElementById('mcuBody').setAttribute('fill', '#1e293b');
+      document.getElementById('mcuShield').setAttribute('fill', '#94a3b8');
+      document.getElementById('mcuChipTxt1').textContent = 'ESP-12E';
+      document.getElementById('mcuChipTxt2').textContent = 'Wi-Fi';
+      document.getElementById('mcuPinsTop').textContent = 'VIN GND D1 D2';
+      document.getElementById('mcuPinsBot').textContent = 'D5  D6  D7 D8';
+      document.getElementById('mcuName').textContent = 'NodeMCU';
+      updateInspector(); updateSimulation(depth);
+    });
+
+    document.getElementById('btnUno').addEventListener('click', () => {
+      board = 'arduino_uno';
+      document.getElementById('btnUno').classList.add('active');
+      document.getElementById('btnEsp').classList.remove('active');
+      document.getElementById('canvasTitle').textContent = 'Tinkercad Equivalent Circuit (Arduino Uno R3)';
+      document.getElementById('mcuBody').setAttribute('fill', '#0f766e');
+      document.getElementById('mcuShield').setAttribute('fill', '#1e293b');
+      document.getElementById('mcuChipTxt1').textContent = 'ATmega';
+      document.getElementById('mcuChipTxt2').textContent = '328P';
+      document.getElementById('mcuPinsTop').textContent = '5V GND P9 P10';
+      document.getElementById('mcuPinsBot').textContent = 'P2 P3  P4  P5';
+      document.getElementById('mcuName').textContent = 'Arduino Uno';
+      updateInspector(); updateSimulation(depth);
+    });
+
+    document.querySelectorAll('[data-part]').forEach(el => {
+      el.addEventListener('click', () => {
+        selectedPart = el.getAttribute('data-part');
+        updateInspector();
+      });
+    });
+
+    document.getElementById('depthSlider').addEventListener('input', e => {
+      if (autoTimer) { clearInterval(autoTimer); autoTimer = null; document.getElementById('autoRainBtn').textContent = 'Simulate Rain Cycle'; }
+      flowMode = 'idle';
+      updateSimulation(e.target.value);
+    });
+
+    document.querySelectorAll('.preset-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        if (autoTimer) { clearInterval(autoTimer); autoTimer = null; document.getElementById('autoRainBtn').textContent = 'Simulate Rain Cycle'; }
+        flowMode = 'idle';
+        updateSimulation(b.getAttribute('data-val'));
+      });
+    });
+
+    document.getElementById('autoRainBtn').addEventListener('click', function () {
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+        this.textContent = 'Simulate Rain Cycle';
+        this.className = 'btn btn-safe';
+      } else {
+        this.textContent = 'Stop Rain Cycle';
+        this.className = 'btn btn-danger';
+        autoTimer = setInterval(() => {
+          let next = parseFloat((depth + 0.7 * autoDir).toFixed(1));
+          if (next >= 12.0) { autoDir = -1; next = 12.0; }
+          else if (next <= 1.0) { autoDir = 1; next = 1.0; }
+          updateSimulation(next);
+        }, 850);
+      }
+    });
+
+    document.getElementById('muteBtn').addEventListener('click', function () {
+      muted = !muted;
+      this.textContent = muted ? 'Buzzer: Muted' : 'Buzzer: Audio ON';
+      syncBuzzer();
+      if (!muted) chirp(2200, 120);
+    });
+
+    document.getElementById('testBuzzerBtn').addEventListener('click', () => {
+      if (muted) {
+        muted = false;
+        document.getElementById('muteBtn').textContent = 'Buzzer: Audio ON';
+      }
+      chirp(2400, 220);
+    });
+
+    document.getElementById('copyTinkerBtn').addEventListener('click', function () {
+      navigator.clipboard.writeText(TINKER_CODE);
+      this.textContent = 'Copied!';
+      setTimeout(() => { this.textContent = 'Copy Tinkercad Code'; }, 2000);
+    });
+
+    document.getElementById('copyWokwiBtn').addEventListener('click', function () {
+      navigator.clipboard.writeText(WOKWI_JSON);
+      this.textContent = 'Copied JSON!';
+      setTimeout(() => { this.textContent = 'Copy diagram.json'; }, 2000);
+    });
+
+    document.getElementById('copyWokwiCodeBtn').addEventListener('click', function () {
+      navigator.clipboard.writeText(WOKWI_CODE);
+      this.textContent = 'Copied Code!';
+      setTimeout(() => { this.textContent = 'Copy sketch.ino'; }, 2000);
+    });
+
+    document.getElementById('downloadBtn').addEventListener('click', () => {
+      const blob = new Blob(['<!doctype html>\n' + document.documentElement.outerHTML], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'HydroAlert-Circuit-Simulator.html';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Initialize starting cleanly with Exploded Components stage
+    updateInspector();
+    updateSimulation(8.4);
+    setStage('components');
+  </script>
+</body>
+</html>

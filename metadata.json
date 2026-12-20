@@ -1,0 +1,8 @@
+{
+  "name": "HydroAlert",
+  "description": "Unified IoT telemetry & commuter safety platform for Sector 14 Gurugram. Integrates live ESP8266 + HC-SR04 Blynk Cloud sync, Meera Sharma's 7:40 AM two-wheeler route bypass, interactive hotspot map, and MCG municipal emergency pump triggers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
