@@ -116,13 +116,13 @@ Click any file below to jump straight into that part of the app:
 
 ## 👥 Team (Group 4 — PSDT, The NorthCap University, Gurugram)
 
-| Member | Roll No. | Role |
-| :--- | :--- | :--- |
-| **Harshita** | `26CSU233` | Software, Hardware & Hardware–Software Integration |
-| **Amrit Kaur** | `26CSU234` | Submission Content & Documentation Compilation |
-| **Komal** | `26CSU240` | Sketching, Wireframing & Visual Design |
-| **Karnika** | `26CSU244` | Hardcopy Content (Empathy Map, Mind Map, Mobile Activity & UX Inputs) |
-| **Riya Yadav** | `26CSU245` | PSDT Journey (`EDIPT`) Documentation |
+| Member | Role |
+| :--- | :--- |
+| **Harshita** | Software, Hardware & Hardware–Software Integration |
+| **Amrit Kaur** | Submission Content & Documentation Compilation |
+| **Komal** | Sketching, Wireframing & Visual Design |
+| **Karnika** | Hardcopy Content (Empathy Map, Mind Map, Mobile Activity & UX Inputs) |
+| **Riya Yadav** | PSDT Journey (`EDIPT`) Documentation |
 
 ---
 
