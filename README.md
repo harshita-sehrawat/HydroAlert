@@ -16,19 +16,12 @@ Syncs live **ESP8266 NodeMCU v3 + HC-SR04** ultrasonic depth readings through **
 
 - **Main Dashboard:** [HydroAlert Web App](https://ais-pre-u5vpmcc6s5okuuf6rduinv-162189590158.asia-northeast1.run.app)
 - **3D Hardware Twin:** [Interactive Circuit Model (`/circuit-model.html`)](https://ais-pre-u5vpmcc6s5okuuf6rduinv-162189590158.asia-northeast1.run.app/circuit-model.html)
-- **Vercel Deployment:** *(Add your Vercel URL here once deployed)*
 
 ---
 
 ## 🏷️ Tags & Topics
 
 `iot` · `esp8266` · `hc-sr04` · `blynk` · `urban-flood-monitoring` · `smart-city` · `waterlogging` · `commuter-safety` · `react` · `typescript` · `tailwindcss` · `vite` · `dashboard` · `circuit-simulator`
-
----
-
-## 📸 Preview
-
-Add your screenshots to the [`/screenshots`](./screenshots) folder (`dashboard.png`, `hotspot-map.png`, `circuit-model.png`, `hardware-setup.jpg`) and link them here directly via GitHub's README editor.
 
 ---
 
@@ -66,30 +59,58 @@ During monsoon downpours in **Sector 14, Gurugram**, low-lying depressions like 
 
 ---
 
+## 🧭 App Code Guide (Quick Navigation)
+
+Click any file below to jump straight into that part of the app:
+
+### Core App & Entry Points
+| File | What It Does |
+| :--- | :--- |
+| [`index.html`](./index.html) | Main HTML entry point, page title, SEO description, and keyword tags |
+| [`src/main.tsx`](./src/main.tsx) | React root bootstrap |
+| [`src/App.tsx`](./src/App.tsx) | Main application state, live **Blynk Cloud** 2s polling loop, Open-Meteo weather fetch, scroll-spy navigation, and responsive desktop/mobile switching |
+| [`src/index.css`](./src/index.css) | Tailwind CSS v4 setup and atmospheric rain/storm/prism animations |
+| [`public/circuit-model.html`](./public/circuit-model.html) | Standalone interactive **3D hardware twin** & animated signal walkthrough |
+
+### UI Components (`src/components/`)
+| File | What It Does |
+| :--- | :--- |
+| [`Navbar.tsx`](./src/components/Navbar.tsx) | Sticky top navigation with sliding underline, audio mute toggle, route modal trigger, and **Blynk Sync / Live** badge |
+| [`SplashIntro.tsx`](./src/components/SplashIntro.tsx) | Animated launch intro screen |
+| [`HydroAlertLogo.tsx`](./src/components/HydroAlertLogo.tsx) | Brand logo mark |
+| [`StatusHeader.tsx`](./src/components/StatusHeader.tsx) | Weather-reactive atmospheric hero card showing live water depth, rain, rise rate, siren status, and voice alert |
+| [`TelemetryGauges.tsx`](./src/components/TelemetryGauges.tsx) | Live water tank gauge, depth slider, preset scenarios, 5-block volume meter, and hardware twin mode toggle |
+| [`EmbeddedHardwareTwin.tsx`](./src/components/EmbeddedHardwareTwin.tsx) | Embedded 3-stage ESP8266 + HC-SR04 assembly viewer inside the dashboard |
+| [`PersonaSafetyCard.tsx`](./src/components/PersonaSafetyCard.tsx) | Commuter safety verdict, 24-dot hydro-lock risk ring, and 3-step workflow |
+| [`VehicleClearanceGraphic.tsx`](./src/components/VehicleClearanceGraphic.tsx) | Visual comparison of water depth against vehicle exhaust clearance |
+| [`CommuterRouteModal.tsx`](./src/components/CommuterRouteModal.tsx) | Switch commuter accounts and customize daily routes & vehicle clearance |
+| [`SectorMap.tsx`](./src/components/SectorMap.tsx) | Interactive Sector 14 topographical hotspot map and safe bypass indicator |
+| [`WaterTrendChart.tsx`](./src/components/WaterTrendChart.tsx) | Smooth Bezier water-depth-vs-time trend chart |
+| [`MunicipalPanel.tsx`](./src/components/MunicipalPanel.tsx) | MCG controls for submersible pump (`V2`), barricade beacon, SMS broadcast, and audit log |
+| [`MobileSimulatorView.tsx`](./src/components/MobileSimulatorView.tsx) | Dedicated mobile layout (`< 768px`) with Safety, Route, Citizen Report, and SOS tabs |
+| [`BlynkConfigModal.tsx`](./src/components/BlynkConfigModal.tsx) | Blynk REST API settings, live connection test, and built-in ESP8266 firmware tab |
+
+### Data, Types & Utilities
+| File | What It Does |
+| :--- | :--- |
+| [`src/data/mockData.ts`](./src/data/mockData.ts) | Sector 14 hotspot coordinates/elevations, commuter profiles, and initial municipal logs |
+| [`src/types/index.ts`](./src/types/index.ts) | Shared TypeScript interfaces for telemetry, hotspots, routes, Blynk config, and weather |
+| [`src/utils/audio.ts`](./src/utils/audio.ts) | Web Audio API buzzer alarm and alert tone generator |
+
+### Build & Config
+| File | What It Does |
+| :--- | :--- |
+| [`package.json`](./package.json) | Project scripts and npm dependencies |
+| [`tsconfig.json`](./tsconfig.json) | TypeScript compiler configuration |
+| [`vite.config.ts`](./vite.config.ts) | Vite build and Tailwind CSS plugin configuration |
+
+---
+
 ## 🛠️ Tech Stack
 
 - **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS v4, Motion (`motion/react`), Lucide React
 - **IoT & Cloud:** ESP8266 NodeMCU v3, HC-SR04 Ultrasonic Sensor, Blynk Cloud REST API (`V0` / `V1` / `V2`), Open-Meteo API
 - **Hardware Twin:** Standalone HTML/CSS/JS interactive circuit model (`public/circuit-model.html`)
-
----
-
-## 📁 Project Structure
-
-- `index.html` — App entry point, SEO description, OpenGraph metadata, and keyword tags
-- `public/circuit-model.html` — Interactive 3D hardware twin & signal walkthrough
-- `src/` — React components, telemetry state, Blynk Cloud polling, hotspot data, and audio alerts
-- `screenshots/` — Folder for dashboard, map, circuit model, and hardware prototype images
-- `.env.example` — Template for environment variable names (no secrets)
-
----
-
-## 🚀 Getting Started
-
-1. Clone the repository and open the folder.
-2. Install dependencies with `npm install`.
-3. Start the local server with `npm run dev` and open `http://localhost:3000`.
-4. To connect live hardware, click **Blynk Sync** in the navbar, enter your **Blynk Auth Token** inside **Blynk REST API Settings**, test the sync, and save. *(Firmware setup instructions are built directly into the **ESP8266 Arduino Firmware** tab inside that modal.)*
 
 ---
 
@@ -107,4 +128,4 @@ During monsoon downpours in **Sector 14, Gurugram**, low-lying depressions like 
 
 ## 🔒 Security
 
-No real Wi-Fi passwords, Blynk Auth Tokens, or private API keys are committed to this repository.
+No real Wi-Fi passwords, Blynk Auth Tokens, or private API keys are committed to this repository; credentials are entered only at runtime or locally.
