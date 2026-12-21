@@ -19,12 +19,6 @@ Syncs live **ESP8266 NodeMCU v3 + HC-SR04** ultrasonic depth readings through **
 
 ---
 
-## 🏷️ Tags & Topics
-
-`iot` · `esp8266` · `hc-sr04` · `blynk` · `urban-flood-monitoring` · `smart-city` · `waterlogging` · `commuter-safety` · `react` · `typescript` · `tailwindcss` · `vite` · `dashboard` · `circuit-simulator`
-
----
-
 ## 🌧️ Problem & Solution
 
 During monsoon downpours in **Sector 14, Gurugram**, low-lying depressions like **Sector 14 Main Market Dip (219.2 m ASL)** flood quickly while elevated corridors like **Old Delhi Road Elevated Bypass (224.8 m ASL)** remain dry. Standard navigation maps show traffic congestion rather than **standing water depth**, leaving low-clearance two-wheelers (such as a Honda Activa 6G with **7.0 cm** exhaust clearance) vulnerable to **engine hydro-lock** and hidden potholes.
