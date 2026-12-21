@@ -14,7 +14,7 @@ Syncs live **ESP8266 NodeMCU v3 + HC-SR04** ultrasonic depth readings through **
 
 ## 🔗 Live Links
 
-- **Main Dashboard:** [HydroAlert Web App](https://ais-pre-u5vpmcc6s5okuuf6rduinv-162189590158.asia-northeast1.run.app)
+- **Main Dashboard:** [HydroAlert Web App](https://hydro-alert-iota.vercel.app/)
 - **3D Hardware Twin:** [Interactive Circuit Model (`/circuit-model.html`)](https://ais-pre-u5vpmcc6s5okuuf6rduinv-162189590158.asia-northeast1.run.app/circuit-model.html)
 
 ---
